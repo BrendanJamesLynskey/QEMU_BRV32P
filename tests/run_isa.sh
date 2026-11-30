@@ -60,6 +60,12 @@ declare -A SKIP=(
   # rv32mi tests of features the core does not have (the model fails them too)
   [rv32mi/pmpaddr]="needs PMP; the core has none (fails at test case 1 on the model)"
   [rv32mi/instret_overflow]="needs a writable minstret and minstreth; the core cannot write minstret, and the model's counts instructions (fails at test case 2)"
+  # Directed tests added to the core repo on 28-29 Nov for RTL-only features the model does not implement
+  [directed/csr_counters]="checks the RTL's exact mcycle/minstret behaviour; the model's counters are icount-based (fails at test case 2)"
+  [directed/hpm]="checks the RTL's hardware performance-monitor event counters; not modelled (fails at test case 2)"
+  [directed/zkr_dead]="checks the RTL entropy source's DEAD state (Zkr seed CSR health tests); not modelled (fails at test case 57)"
+  [directed/zkr_seed]="checks the RTL entropy source's seed CSR states; not modelled (fails at test case 57)"
+  [directed/zkr_lockstep]="Zkr seed reads compared with Spike; needs the RTL entropy source; not modelled (fails at test case 2)"
 )
 
 # Virtual time per instruction is 2^shift ns (default 8 ns). The timer ticks every 10 ns, so with the

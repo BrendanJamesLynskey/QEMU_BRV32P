@@ -1,0 +1,37 @@
+From be954de32c376b3c475b6b4fb48afb58f7ef59f4 Mon Sep 17 00:00:00 2001
+From: brv32p-build <build@invalid>
+Date: Mon, 30 Nov 2026 12:32:55 +0000
+Subject: [PATCH] target/riscv: hardwire mstatus.MPP to M on the M-only BRV32P
+
+Reset left MPP at 0, so an MRET before any trap dropped to a mode the
+hart does not have. The BRV32P RTL hardwires MPP to M; do the same for a
+hart with neither S nor U mode.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SHVDMMi2mG2m3gKUUNnLKq
+---
+ target/riscv/cpu.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/target/riscv/cpu.c b/target/riscv/cpu.c
+index 33525b4..4cbcab6 100644
+--- a/target/riscv/cpu.c
++++ b/target/riscv/cpu.c
+@@ -1009,6 +1009,14 @@ static void riscv_cpu_reset_hold(Object *obj, ResetType type)
+     env->mstatus = set_field(env->mstatus, MSTATUS_MBE, cpu->cfg.big_endian);
+     env->mstatus = set_field(env->mstatus, MSTATUS_SBE, cpu->cfg.big_endian);
+     env->mstatus = set_field(env->mstatus, MSTATUS_UBE, cpu->cfg.big_endian);
++    if (!riscv_has_ext(env, RVS) && !riscv_has_ext(env, RVU)) {
++        /*
++         * M-only hart: MPP is hardwired to M (as the BRV32P RTL does), so an
++         * MRET before any trap returns in M mode rather than to a mode that
++         * does not exist.
++         */
++        env->mstatus = set_field(env->mstatus, MSTATUS_MPP, PRV_M);
++    }
+     env->mcause = 0;
+     env->miclaim = MIP_SGEIP;
+     env->pc = env->resetvec;
+-- 
+2.54.0
+

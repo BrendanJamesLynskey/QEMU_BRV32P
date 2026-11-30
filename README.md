@@ -17,6 +17,7 @@ The repo is a **patch series against a pinned QEMU release**, not a QEMU tree. T
 | Q2 | the custom extensions (Xbrvdsp, GF, mod-q) by decodetree, checked against the Spike library | PR `q2-extensions`: patch 0007, 126 ISA tests run, 11 in lockstep with Spike |
 | Q3 | one ELF on QEMU, Spike and RTL in CI | PR `q3-three-platforms`: 22 programs built once; [`docs/results_q3.md`](docs/results_q3.md) |
 | L1 | Linux stage 1: `-M brv32p-linux` (patch 0008), OpenSBI + Linux 7.1.13 + BusyBox build and boot test, decision record | PR `linux-stage1`: [`docs/linux.md`](docs/linux.md); `-M brv32p` unchanged |
+| A1 | 30 Nov 2026 audit: `mstatus.MPP` reset to 0 and `MRET` before any trap left M mode; patch 0009 sets MPP to M at reset for the M-only hart (as the RTL hardwires it) | PR `fix-audit-2026-11-30`: [`tests/audit/`](tests/audit) (5 tests, 3 failed before, all pass), run by [`tests/run_audit.sh`](tests/run_audit.sh); `rv32mi` 14/14 (was 13/14: `mstatus_mpp`), `directed` 17/22, the 5 failures are RTL-only features (entropy source, counters) |
 
 ## Build and run
 
@@ -38,7 +39,7 @@ The GPIO pins are the QOM properties `gpio-in` (writable) and `gpio-out` of `/ma
 | Path | Contents |
 |---|---|
 | [`docs/design.md`](docs/design.md) | the design note: memory map, registers, interrupts, boot, how tests end, scope |
-| [`patches/`](patches) | the series: `target/riscv` CPU, `hw/char`, `hw/gpio`, `hw/timer`, `hw/riscv` machine, the custom extensions (0007); GPL-2.0-or-later |
+| [`patches/`](patches) | the series: `target/riscv` CPU, `hw/char`, `hw/gpio`, `hw/timer`, `hw/riscv` machine, the custom extensions (0007), `mstatus.MPP` hardwired to M (0009); GPL-2.0-or-later |
 | [`scripts/build.sh`](scripts/build.sh) | fetch the pinned tag shallowly, apply the patches, configure a minimal `riscv32-softmmu`, make |
 | [`tests/run_isa.sh`](tests/run_isa.sh) | the core repo's ISA tests (riscv-tests, directed) and rv32mi, run through `tohost` |
 | [`tests/run_machine.py`](tests/run_machine.py) | SoC firmware, timer, UART and GPIO tests |
@@ -54,6 +55,7 @@ The GPIO pins are the QOM properties `gpio-in` (writable) and `gpio-out` of `/ma
 | [`docs/linux.md`](docs/linux.md) | the Linux decision record: what `-M brv32p-linux` adds, what the RTL must gain for stages 2 to 5, boot time, footprint, no-MMU result |
 | [`linux/`](linux) | the Linux software: [`build.sh`](linux/build.sh) (Buildroot: toolchain, kernel, OpenSBI with the BRV32P UART driver, BusyBox initramfs), [`boot_test.sh`](linux/boot_test.sh), [`brv32p-linux.dts`](linux/brv32p-linux.dts), the defconfig, kernel fragment, overlay and OpenSBI patch |
 | [`docs/pr/`](docs/pr) | the pull request bodies |
+| [`tests/audit/`](tests/audit) | directed tests for the BRV32P bug classes (`mepc` bit 1, `misa`, `mstatus.MPP`), run by [`tests/run_audit.sh`](tests/run_audit.sh) |
 
 ## Tests
 

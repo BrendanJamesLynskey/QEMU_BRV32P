@@ -1,9 +1,11 @@
 # QEMU_BRV32P
 
 A QEMU machine model, `-M brv32p`, of the BRV32P SoC from
-[RISCV_RV32IMC_5stage](https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage): one RV32IMC core in
-machine mode with a 32 KB SRAM, a GPIO, a UART and a timer, and no PLIC. The same binaries run on it as on the
-RTL. There is no Linux and no MMU. Spike stays the ISA reference and the RTL the timing reference.
+[BRV32P_RISCV_Core](https://github.com/BrendanJamesLynskey/BRV32P_RISCV_Core): one RV32IMC core in
+machine mode with a 32 KB SRAM, a GPIO, a UART and a timer, and no PLIC. Programs built for the core's RV32IMC
+configuration and its custom and scalar-crypto extensions run on it as on the RTL ([ISA coverage](#isa-coverage-against-the-current-core)).
+`-M brv32p` has no MMU; a second machine, `-M brv32p-linux` (patch 0008), adds what Linux needs (stage 1 of the
+Linux plan, [`docs/linux.md`](docs/linux.md)). Spike stays the ISA reference and the RTL the timing reference.
 
 The repo is a **patch series against a pinned QEMU release**, not a QEMU tree. The release tag is in
 [`QEMU_VERSION`](QEMU_VERSION), the one place it is pinned.
@@ -70,13 +72,31 @@ instruction by instruction (pc, encoding, register written); a mismatch fails th
 
 ## Results
 
-On QEMU `v11.1.3` plus the seven patches (core repo at `bc75bf8`): 126 / 126 of the ISA tests run (rv32ui 41,
+On QEMU `v11.1.3` plus the seven patches of the time (core repo at `bc75bf8`, before patches 0008 and 0009): 126 / 126 of the ISA tests run (rv32ui 41,
 rv32um 8, rv32uc 1, rv32ui-c 40, rv32um-c 8, rv32mi 14, and the core repo's 14 directed tests: the 6 without
 custom instructions, the 7 that use Xbrvdsp, GF or mod-q, and `periph_uncached`, added to the core repo after
 Q1), 4 / 4 of the machine tests (SoC firmware, timer, UART, GPIO), and 11 / 11 of the lockstep tests against
 Spike (the 6 directed tests Spike can run, and 5 randomised operand tests; 362,689 instructions compared,
 79,100 of them custom). The 5 ISA tests not run are listed with their reasons in
 [`tests/run_isa.sh`](tests/run_isa.sh).
+
+## ISA coverage against the current core
+
+The model's CPU (`-M brv32p`, patch 0001) enables RV32IMC, Zicsr, Zifencei, the scalar-crypto extensions Zbkb, Zbkc,
+Zbkx, Zknd, Zkne and Zknh, and the custom extensions of patch 0007 (Xbrvdsp, GF(2^8), mod q). Since this series was
+written the core has gained, as of 6 Dec 2026:
+
+| Core feature | In the model | Effect |
+|---|---|---|
+| A (LR/SC and AMOs, one hart) | only in `-M brv32p-linux`'s CPU | a program using A traps as illegal on `-M brv32p` |
+| B: Zba, Zbb, Zbs | no | programs built with `-march=..._zba_zbb_zbs` trap as illegal |
+| Zcb, Zicond | no | as above, for `_zcb_zicond` builds |
+| Zkr (`seed`, the entropy source) | no | the RTL-only directed tests (`zkr_seed`, `zkr_dead`) stay out of the model's runs |
+| WFI as a no-op, illegal-instruction trap on unimplemented and read-only CSR writes | QEMU's own behaviour (WFI waits for an interrupt; unknown CSRs trap) | the same architectural result for programs that do not rely on WFI's timing |
+
+So the default (RV32IMC) builds and the custom-extension programs are shared, as before; the B, Zcb and Zicond builds
+are not yet. Next step: enable `ext_zba`, `ext_zbb`, `ext_zbs`, `ext_zcb`, `ext_zicond` and RVA on `-M brv32p`'s CPU (QEMU
+implements all of them), then rerun the ISA tests and the three-platform set with the core's B and Zcb builds.
 
 ## One binary, three platforms
 

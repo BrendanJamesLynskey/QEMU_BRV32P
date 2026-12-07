@@ -23,6 +23,10 @@ env:
   CORE_REPO_URL: BrendanJamesLynskey/RISCV_RV32IMC_5stage
   RISCV_TESTS_REV: 3df703cd52d5f0d8224e3c50bf03c6cb70efff98    # riscv-tests, as the core repo's CI
   CORE_REV: bc75bf84c23a91e48bed001cebf0387f914c16c6    # the core repo's commit the three-platforms job is run against
+  # The core repo's commit whose directed tests and firmware the test and lockstep jobs use (core main on 30 Nov 2026, the
+  # last green run). Unpinned, the core's later tests (A extension, CSR traps, entropy source) fail here because the model
+  # does not have those features yet (README, ISA coverage); move this forward when the model gains them.
+  CORE_TESTS_REV: 40334340a255060f2a5abe0aa982c490937600ae
   SPIKE_REV: fb225a5f5e50d889305b8ef6e53c2b66d9e765f7          # riscv-isa-sim, as the core repo's CI
 
 jobs:
@@ -42,6 +46,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ env.CORE_REPO_URL }}
+          ref: ${{ env.CORE_TESTS_REV }}
           path: core
 
       - name: Restore the QEMU build
@@ -163,6 +168,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ env.CORE_REPO_URL }}
+          ref: ${{ env.CORE_TESTS_REV }}
           path: core
 
       - name: Restore the QEMU build (from the test job)
